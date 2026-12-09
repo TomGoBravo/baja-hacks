@@ -360,7 +360,9 @@ def write_projections_csv(
     output_path: Path,
     rows: Sequence[tuple[WaypointProjection, float]],
 ) -> None:
-    """Write projected waypoints and extra distances to a CSV file."""
+    """Sort by distance along track and write projected waypoints to a CSV file."""
+    sorted_rows = sorted(rows, key=lambda r: r[0].distance_along_track_m)
+
     fieldnames = [
         "waypoint_name",
         "waypoint_lat",
@@ -374,18 +376,18 @@ def write_projections_csv(
         "projected_lng",
         "distance_to_track_m",
         "extra_distance_to_track_m",
-        "distance_along_track_m",
-        "interpolated_elevation",
-        "interpolated_cumulative_climb",
-        "interpolated_cumulative_descent",
-        "interpolated_time",
+        "distance_along_track_km",
+        "elevation_m",
+        "climb_m",
+        "descent_m",
+        "time",
     ]
 
     with output_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
 
-        for proj, extra_dist in rows:
+        for proj, extra_dist in sorted_rows:
             writer.writerow(
                 {
                     "waypoint_name": proj.waypoint.name or "",
@@ -398,25 +400,25 @@ def write_projections_csv(
                     "segment_fraction": f"{proj.segment_fraction:.6f}",
                     "projected_lat": f"{proj.projected_lat:.7f}",
                     "projected_lng": f"{proj.projected_lng:.7f}",
-                    "distance_to_track_m": f"{proj.distance_to_track_m:.3f}",
-                    "extra_distance_to_track_m": f"{extra_dist:.3f}",
-                    "distance_along_track_m": f"{proj.distance_along_track_m:.3f}",
-                    "interpolated_elevation": (
-                        f"{proj.interpolated_elevation:.2f}"
+                    "distance_to_track_m": f"{proj.distance_to_track_m:.0f}",
+                    "extra_distance_to_track_m": f"{extra_dist:.0f}",
+                    "distance_along_track_km": f"{proj.distance_along_track_m / 1000.0:.3f}",
+                    "elevation_m": (
+                        f"{proj.interpolated_elevation:.0f}"
                         if proj.interpolated_elevation is not None
                         else ""
                     ),
-                    "interpolated_cumulative_climb": (
-                        f"{proj.interpolated_cumulative_climb:.2f}"
+                    "climb_m": (
+                        f"{proj.interpolated_cumulative_climb:.0f}"
                         if proj.interpolated_cumulative_climb is not None
                         else ""
                     ),
-                    "interpolated_cumulative_descent": (
-                        f"{proj.interpolated_cumulative_descent:.2f}"
+                    "descent_m": (
+                        f"{proj.interpolated_cumulative_descent:.0f}"
                         if proj.interpolated_cumulative_descent is not None
                         else ""
                     ),
-                    "interpolated_time": (
+                    "time": (
                         str(proj.interpolated_time)
                         if proj.interpolated_time is not None
                         else ""
