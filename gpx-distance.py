@@ -365,21 +365,15 @@ def write_projections_csv(
 
     fieldnames = [
         "waypoint_name",
-        "waypoint_lat",
-        "waypoint_lng",
-        "waypoint_icon",
-        "waypoint_comment",
-        "track_name",
-        "segment_index",
-        "segment_fraction",
-        "projected_lat",
-        "projected_lng",
-        "distance_to_track_m",
-        "extra_distance_to_track_m",
-        "distance_along_track_km",
         "elevation_m",
+        "distance_along_track_km",
         "climb_m",
         "descent_m",
+        "waypoint_lat",
+        "waypoint_lng",
+        "track_name",
+        "distance_to_track_m",
+        "extra_distance_to_track_m",
         "time",
     ]
 
@@ -391,23 +385,12 @@ def write_projections_csv(
             writer.writerow(
                 {
                     "waypoint_name": proj.waypoint.name or "",
-                    "waypoint_lat": f"{proj.waypoint.lat:.7f}",
-                    "waypoint_lng": f"{proj.waypoint.lng:.7f}",
-                    "waypoint_icon": proj.waypoint.icon or "",
-                    "waypoint_comment": proj.waypoint.comment or "",
-                    "track_name": proj.track_name,
-                    "segment_index": proj.segment_index,
-                    "segment_fraction": f"{proj.segment_fraction:.6f}",
-                    "projected_lat": f"{proj.projected_lat:.7f}",
-                    "projected_lng": f"{proj.projected_lng:.7f}",
-                    "distance_to_track_m": f"{proj.distance_to_track_m:.0f}",
-                    "extra_distance_to_track_m": f"{extra_dist:.0f}",
-                    "distance_along_track_km": f"{proj.distance_along_track_m / 1000.0:.3f}",
                     "elevation_m": (
                         f"{proj.interpolated_elevation:.0f}"
                         if proj.interpolated_elevation is not None
                         else ""
                     ),
+                    "distance_along_track_km": f"{proj.distance_along_track_m / 1000.0:.3f}",
                     "climb_m": (
                         f"{proj.interpolated_cumulative_climb:.0f}"
                         if proj.interpolated_cumulative_climb is not None
@@ -418,6 +401,11 @@ def write_projections_csv(
                         if proj.interpolated_cumulative_descent is not None
                         else ""
                     ),
+                    "waypoint_lat": f"{proj.waypoint.lat:.7f}",
+                    "waypoint_lng": f"{proj.waypoint.lng:.7f}",
+                    "track_name": proj.track_name,
+                    "distance_to_track_m": f"{proj.distance_to_track_m:.0f}",
+                    "extra_distance_to_track_m": f"{extra_dist:.0f}",
                     "time": (
                         str(proj.interpolated_time)
                         if proj.interpolated_time is not None
@@ -440,6 +428,9 @@ def main() -> None:
         raise SystemExit(f"No non-empty tracks found in {args.input_gpx}")
     if not waypoints:
         raise SystemExit(f"No waypoints found in {args.input_gpx}")
+ 
+    for track in tracks:
+        print( f"Loaded track {track.name} with {len(track.lat)} points and {track.cumulative_distance_m[-1]} meters")
 
     projected = project_waypoints_to_tracks(waypoints, tracks)
     write_projections_csv(args.output_csv, projected)
